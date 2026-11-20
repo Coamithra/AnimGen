@@ -13,6 +13,8 @@ authored spec (was "config"); a **Take** is one generated `.mp4` (was "result").
 **Assets** are the project's keyframe images, kept flat in the `.assets/` sidecar; a shot
 references assets for its start/end keyframes.
 
+**Which hosted models belong in the roster comes from the owner's shared registry, `C:\Users\coami\.claude\VIDEO-MODELS.md`** (prices, leaderboard standing, field names, cross-project verdicts). Before a hosted generation run or roster change, read its "To try" list and remind the owner of any candidate not yet tested here, and take the model from its TL;DR, which names the pick for each job. `replicate_client.ALIASES` already map H3's `first_frame_image`, so adding H3 to the roster needs only a `model_library.json` entry. A verdict from AnimGen takes goes back into the registry.
+
 ## Project links
 
 - **GitHub:** https://github.com/Coamithra/AnimGen  (public, `main`)
