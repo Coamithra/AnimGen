@@ -24,7 +24,7 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
-# repo root on sys.path (Windows-style path, per CLAUDE.md rule #6)
+# repo root on sys.path (Windows-style path, per CLAUDE.md)
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from store.project import Project          # noqa: E402

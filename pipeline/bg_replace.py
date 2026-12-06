@@ -41,7 +41,7 @@ SUPPORTED_CHROMA: dict[str, tuple[int, int, int]] = {
     "Red": (255, 0, 0),
 }
 
-# The generation contract fill (see CLAUDE.md "why magenta"); the default target.
+# The generation contract fill (see docs/project-model.md); the default target.
 CONTRACT_FILL: tuple[int, int, int] = (255, 0, 255)
 
 # Sentinel source: no chroma screen, key off the corner with the binary threshold instead.
