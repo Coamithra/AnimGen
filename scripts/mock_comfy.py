@@ -3,15 +3,18 @@
 WHY: the overnight Biker batch keeps dying. Three nvlddmkm Event 153 GPU-driver faults
 (2026-06-18 10:23 / 12:27 / 16:27) each killed ComfyUI *and* AnimGen together. We want to
 know whether AnimGen dies because of the GPU/real-ComfyUI, or whether it has an independent
-failure (the rule #18 paint-crash / a leak / a process-lifecycle issue). So: stand up a fake
-ComfyUI that speaks just enough of the real protocol for the *unmodified* app to drive real
-renders through it, with ZERO GPU involved. Run a big batch for a few hours:
+failure (the paint-stack crash in docs/crash-forensics.md "Native stack overflow" / a leak / a
+process-lifecycle issue). So: stand up a fake ComfyUI that speaks just enough of the real protocol
+for the *unmodified* app to drive real renders through it, with ZERO GPU involved. Run a big batch
+for a few hours:
 
   - app SURVIVES  -> the deaths were the GPU / real ComfyUI (TdrDelay fix is the right track)
-  - app DIES anyway -> an app-intrinsic bug (rule #18 QProgressBar pile-up, leak, timeout)
+  - app DIES anyway -> an app-intrinsic bug (QProgressBar pile-up, leak, timeout; see
+    docs/crash-forensics.md "Native stack overflow")
 
-It also reproduces the rule #18 Queue-tab accumulation (one QProgressBar per PENDING take)
-with no GPU, since those bars are created per pending row regardless of the backend.
+It also reproduces the Queue-tab accumulation of docs/crash-forensics.md "Native stack overflow"
+(one QProgressBar per PENDING take) with no GPU, since those bars are created per pending row regardless
+of the backend.
 
 PROTOCOL (matches backends/comfy_client.py):
   GET  /system_stats     -> safe argv (so preflight passes) + a cuda device
@@ -25,7 +28,8 @@ PROTOCOL (matches backends/comfy_client.py):
                             it reads as a genuine workflow error (interrupted=False), exercising
                             crash-recovery's "up == not a crash" discrimination + the FAILED-take
                             path offline. (Genuine failures, NOT crash-interrupted takes, so they
-                            don't feed the Restart-interrupted action -- rule #17.)
+                            don't feed the Restart-interrupted action -- docs/queue-and-recovery.md
+                            "Restarting cancelled and interrupted takes".)
   GET  /queue            -> running/pending buckets (benign; used by orphan recovery)
   POST /interrupt, /queue(clear), /free, /upload/image, GET /object_info, GET /prompt -> benign
   GET  /ws?clientId=...  -> hand-rolled WebSocket streaming `progress` frames (+ optional
@@ -302,7 +306,8 @@ class Handler(BaseHTTPRequestHandler):
     def _stream_progress(self, sock):
         # Find the active (latest not-done) render; stream value/max 0..N over its remaining
         # time, then executing(null). Optionally send binary preview frames to mirror the real
-        # WS load that rule #18 telemetry flagged.
+        # WS load that the stack-overflow telemetry flagged (docs/crash-forensics.md "Native stack
+        # overflow").
         with _lock:
             pid = next((p for p in reversed(_order)
                         if not _renders.get(p, {}).get("done", True)), None)

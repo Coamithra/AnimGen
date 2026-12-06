@@ -116,11 +116,11 @@ def take_tile_tooltip(take) -> str:
     show (status, when queued, seed, render duration, cost, model/backend) plus the full error
     text for a FAILED take - so a failed tile reveals *why* without opening the viewer (card UX7).
 
-    Reads only fields already in memory on the Take + its immutable settings_snapshot (rule #3) -
-    no disk/PyAV access, so it's cheap to build per tile on the GUI thread. Model shows the raw
-    snapshot `model_id` rather than the roster display name, so it stays a pure, Qt/library-free
-    helper and doesn't re-parse model_library.json per tile (review finding #3). Pure so it's
-    unit-testable headlessly."""
+    Reads only fields already in memory on the Take + its immutable settings_snapshot
+    (docs/project-model.md "Settings snapshot") - no disk/PyAV access, so it's cheap to build per
+    tile on the GUI thread. Model shows the raw snapshot `model_id` rather than the roster display
+    name, so it stays a pure, Qt/library-free helper and doesn't re-parse model_library.json per
+    tile (review finding #3). Pure so it's unit-testable headlessly."""
     if take is None:
         return ""
     snap = take.settings_snapshot or {}
@@ -155,8 +155,9 @@ def take_tile_tooltip(take) -> str:
     if status == "failed":
         err = (take.error or "").strip()
         lines.append("")
-        # A crash/death-interrupted take (rule #17) is restartable; a genuine workflow failure
-        # is not - surface which one this is so a hover distinguishes them without the viewer.
+        # A crash/death-interrupted take (docs/queue-and-recovery.md "Restarting cancelled and
+        # interrupted takes") is restartable; a genuine workflow failure is not - surface which one
+        # this is so a hover distinguishes them without the viewer.
         lines.append("Error (interrupted by crash - restartable):" if take.interrupted else "Error:")
         lines.append(err or "(no error detail was recorded)")
 
@@ -545,8 +546,9 @@ class TakesView(QWidget):
         """Live render fraction for a take: relabel just its tile in place (no reload, which
         would reset the running thumbnail animation). Ignored unless the take is one of ours and
         still generating — a documented progress_state tail keeps arriving ~20-30s after a local
-        render completes (rule #11) and must not relabel an already-finished tile. `label` (the
-        Queue tab's "step N/M" text) has no surface here, so only the fraction is kept."""
+        render completes (docs/local-backend.md "Progress over WebSocket") and must not relabel an
+        already-finished tile. `label` (the Queue tab's "step N/M" text) has no surface here, so
+        only the fraction is kept."""
         item = self._items.get(take_id)
         if item is None:
             return                                    # not in this shot's grid (other shot / filtered out)
@@ -676,10 +678,10 @@ class TakesView(QWidget):
 
     def _build_context_menu(self, ids: list) -> QMenu:
         """Build the per-take right-click menu with its actions wired (no exec()), so the menu
-        and its wiring are headless-testable (rule #4 / the shot_card pattern). A Restart entry
-        appears when the selection holds a cancelled take or a crash-interrupted FAILED take (an
-        in-flight render lost to an app/ComfyUI death); it bubbles up to MainWindow, which owns
-        the cost gate + queue."""
+        and its wiring are headless-testable (docs/testing.md "Smoke-test rules"; the shot_card
+        pattern). A Restart entry appears when the selection holds a cancelled take or a
+        crash-interrupted FAILED take (an in-flight render lost to an app/ComfyUI death); it bubbles
+        up to MainWindow, which owns the cost gate + queue."""
         menu = QMenu(self)
         menu.addAction("Open in viewer").triggered.connect(self._open_in_viewer)
         menu.addAction("Open in external player").triggered.connect(self._open_selected)

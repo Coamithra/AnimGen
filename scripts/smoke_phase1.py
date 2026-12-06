@@ -642,9 +642,9 @@ def test_data_uri_fit() -> None:
 
 def test_purge_takes() -> None:
     """Hard-delete: purge_takes drops takes from takes.json entirely (no bin/restore), deletes
-    each take's MANAGED media (files under .assets) but leaves an EXTERNAL ref in place (gotcha
-    #2), counts only what it actually removed, and persists in one write. A binned (soft-deleted)
-    cancelled take is still cancelled, so it's purged too."""
+    each take's MANAGED media (files under .assets) but leaves an EXTERNAL ref in place
+    (CLAUDE.md Rules, "Additive"), counts only what it actually removed, and persists in one write.
+    A binned (soft-deleted) cancelled take is still cancelled, so it's purged too."""
     proj_path = Path(tempfile.mkdtemp()) / "purge.animproj"
     p = Project.new()
     shot = p.add_shot("kick", model_id="local-flf-wan14b")
@@ -680,7 +680,7 @@ def test_purge_takes() -> None:
     # Managed media deleted (incl. the binned copy + its emptied bin dir); external ref untouched.
     assert not managed.exists(), "managed media under .assets must be deleted"
     assert not bin_take_dir.exists(), "emptied per-take bin dir must be removed"
-    assert external.exists(), "external media ref must NOT be touched (gotcha #2)"
+    assert external.exists(), "external media ref must NOT be touched (CLAUDE.md Rules, Additive)"
 
     # No-op safety: purging unknown / already-gone ids removes nothing and skips the write.
     assert p.purge_takes([canc_managed.id, "nope"]) == 0

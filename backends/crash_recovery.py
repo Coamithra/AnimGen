@@ -34,8 +34,8 @@ CRASH_PROBES = 3   # times to reconfirm "server down" before treating a failure 
 # the take in the worker IS the crash victim. The worker (backends.jobs.GenerationJob) reads this via
 # getattr to record the take FAILED + interrupted=True, so the bulk "Restart interrupted takes" action
 # picks it up alongside its abandon_local'd siblings - it WAS crash-killed, not a genuine workflow
-# error (rule #17, cards #68 + #71). An attribute (vs a wrapper exception) keeps the original error
-# message verbatim on the recovered path.
+# error (docs/queue-and-recovery.md "Restarting cancelled and interrupted takes"). An attribute (vs
+# a wrapper exception) keeps the original error message verbatim on the recovered path.
 CRASH_INTERRUPTED_ATTR = "animgen_crash_interrupted"
 
 

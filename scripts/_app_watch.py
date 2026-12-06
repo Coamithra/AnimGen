@@ -1,8 +1,8 @@
 """Watch the running AnimGen app during the mock-ComfyUI soak test.
 
 Exits (so the agent is re-invoked) on: app death/stall (no heartbeat), a native fault dump,
-a runaway widget census (rule #18), queue drain (survived), or a periodic check-in. Reads
-data/animgen.log heartbeats -- session-scoped scratch, not committed.
+a runaway widget census (docs/crash-forensics.md "Native stack overflow"), queue drain (survived),
+or a periodic check-in. Reads data/animgen.log heartbeats -- session-scoped scratch, not committed.
 """
 import re
 import sys
@@ -15,7 +15,8 @@ FAULTS = Path("data/animgen_faults.log")
 POLL = 15
 CHECKIN_S = 1800           # ~30 min quiet check-in
 STALL_S = 90               # no heartbeat this long => app hung or DEAD
-WIDGET_ALERT = 1500        # max_widgets past this => runaway accumulation (rule #18)
+# max_widgets past this => runaway accumulation (docs/crash-forensics.md "Native stack overflow")
+WIDGET_ALERT = 1500
 
 HB = re.compile(r"^(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d),\d+ .*heartbeat\(gui\).*"
                 r"jobs_pending=(\d+) generating=(\d+).*max_widgets=(\d+)")
@@ -58,15 +59,16 @@ def main():
                   f"max_widgets={mw} (peak {peak_mw})", flush=True)
             if faults_size() > f0:
                 print("[watch] EXIT: animgen_faults.log GREW -- a NATIVE FAULT was dumped "
-                      "(rule #18 stack overflow?)")
+                      "(stack overflow? see docs/crash-forensics.md 'Native stack overflow')")
                 return 2
             if age > STALL_S:
                 print(f"[watch] EXIT: heartbeat STALE ({age:0.0f}s) -- app HUNG or DEAD")
                 return 2
             if mw > WIDGET_ALERT:
-                # confirmed transient (rule #18 pileup): log it, but DON'T end the watch --
-                # only a real crash/stall/fault should. The app survives these spikes.
-                print(f"[watch]   ^^ TRANSIENT WIDGET SPIKE max_widgets={mw} (rule #18 "
+                # confirmed transient (pileup, docs/crash-forensics.md "Native stack overflow"): log
+                # it, but DON'T end the watch -- only a real crash/stall/fault should. The app
+                # survives these spikes.
+                print(f"[watch]   ^^ TRANSIENT WIDGET SPIKE max_widgets={mw} (stack-overflow "
                       f"DeferredDelete pileup) -- logging, watching for the actual crash")
             if pend == 0 and gen == 0:
                 print("[watch] EXIT: queue DRAINED -- app SURVIVED the soak")

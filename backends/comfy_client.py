@@ -39,9 +39,9 @@ ProgressCb = Optional[Callable[..., None]]
 # Diagnostics for the best-effort progress WebSocket (suspect in the 2026-06-18 native
 # stack-overflow crash). The listener logs frame telemetry to animgen.log so the tail
 # right before a crash shows what it was doing; ANIMGEN_NO_WS_PROGRESS=1 disables the
-# listener entirely (renders still complete via the /history poll - rule #11) as both a
-# safe escape hatch and a bisection lever (run a batch with it off; if the crash stops,
-# the WS is the culprit).
+# listener entirely (renders still complete via the /history poll - docs/local-backend.md "Progress
+# over WebSocket") as both a safe escape hatch and a bisection lever (run a batch with it off; if
+# the crash stops, the WS is the culprit).
 _ws_logger = logging.getLogger("animgen.comfy.ws")
 _WS_TELEMETRY_S = 30.0          # how often the listener logs a frame-count summary
 
@@ -244,7 +244,8 @@ _server_proc: "Optional[subprocess.Popen]" = None  # the ComfyUI we launched, if
 # and cap it (CUDA_CACHE_MAXSIZE), so videogen owns a single, identifiable, bounded,
 # one-command-wipeable shader cache (clear_gpu_cache() / scripts/clear_gpu_cache.py). This is
 # the CUDA *compute* cache ONLY - it is unrelated to the DirectX DXCache (a desktop/browser/
-# Electron cache; AnimGen forces software GL, rule #15, so its own UI writes neither).
+# Electron cache; AnimGen forces software GL, docs/local-backend.md "Surviving a GPU TDR", so its
+# own UI writes neither).
 GPU_CACHE_DIR = DATA_DIR / "gpu_cache"
 GPU_CACHE_MAXSIZE_BYTES = 2 * 1024 ** 3   # 2 GiB ceiling; CUDA evicts oldest past this (max 4 GiB)
 
@@ -963,7 +964,8 @@ def _start_progress_ws(client_id: Optional[str], prompt_id: str,
     """
     if progress_cb is None or not client_id:
         return None, None
-    if os.environ.get("ANIMGEN_NO_WS_PROGRESS"):   # bisection lever / escape hatch (rule #11)
+    # bisection lever / escape hatch (docs/local-backend.md "Progress over WebSocket")
+    if os.environ.get("ANIMGEN_NO_WS_PROGRESS"):
         _ws_logger.info("ws progress: disabled via ANIMGEN_NO_WS_PROGRESS")
         return None, None
     stop = threading.Event()

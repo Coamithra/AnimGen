@@ -51,7 +51,7 @@ Follow `~/.claude/CONTRIBUTING.md`. AnimGen specifics:
 
 - Board: "Animation Generator Tool" (https://trello.com/b/7SycR6UZ), id `6a2d752eee5f9d7478ad3250`, remote `trello` backend. Lists: To Do -> In Progress -> Done, plus a Notes / Decisions list. Pickup: `trello --board 6a2d752eee5f9d7478ad3250 grab --from "To Do" --to "In Progress"`.
 - Repo: https://github.com/Coamithra/AnimGen (public), default branch `main`.
-- Worktrees: `.trees/wt<k>` (fixed slots `wt1`..`wt8`, gitignored). Bootstrap the `.venv` as above before running anything. A fresh worktree has no `data/` (runtime projects): re-seed the starter project if the card needs it.
+- Worktrees: card work uses `.trees/wt<k>` (fixed slots `wt1`..`wt8`, gitignored); a desktop-app session gets its own `.claude/worktrees/<name>` instead (kept out of git by `.git/info/exclude`). Bootstrap the `.venv` as above before running anything. A fresh worktree has no `data/` (runtime projects): re-seed the starter project if the card needs it.
 - Smoke phase 6 needs the real Fighter source project. From a worktree, prefix it with `ANIMGEN_FIGHTER_ROOT=C:/Programming/Fighterproto/sprite-lab` (the seed manifest and keypose assets sit under `sprite-lab/`, not the Fighterproto root).
 - Verification gate: smoke phases 1-7, gated on exit code. Add or extend a phase for behaviour you change. Verify UI changes manually through the control server (`ANIMGEN_REMOTE=1` + `scripts/remote_cli.py`, see `docs/remote-control.md`), not desktop computer-use.
 
@@ -89,7 +89,7 @@ Follow `~/.claude/CONTRIBUTING.md`. AnimGen specifics:
 
 ## Docs
 
-- `docs/ARCHITECTURE.md`: what each file does, and the table that maps the `rule #N` / `gotcha #2` numbers cited in code comments to where each rule now lives. Read to locate code or when a comment cites a rule number.
+- `docs/ARCHITECTURE.md`: what each file does. Read to locate code.
 - `docs/project-model.md`: `.animproj` / `takes.json` / sidecars, buffered vs write-through persistence, `save_as` rollback, the settings snapshot, bin/restore, app-global stores, asset background replacement. Read before touching `store/`, save/load, bin or asset import.
 - `docs/queue-and-recovery.md`: job queue, overnight batch, pause/resume, restarting takes, orphan recovery on load, project-switch quiesce, Queue tab rows. Read before touching `backends/jobs.py`, `batch.py`, `restart.py`, `recovery.py` or the Queue tab.
 - `docs/local-backend.md`: ComfyUI launch flags, WebSocket progress, crash recovery, the software-GL UI, CUDA kernel cache. Read before touching `comfy_client.py`, `crash_recovery.py` or the launch scripts.

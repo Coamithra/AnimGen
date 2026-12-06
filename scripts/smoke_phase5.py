@@ -569,11 +569,12 @@ def test_snapshot_includes_framing() -> None:
 def test_generate_gate_matches_snapshot_with_uncommitted_tab() -> None:
     """Card H3: generate_shot / start_batch must commit every open shot-tab editor and save
     BEFORE computing the cost estimate, showing the gate, and freezing the snapshot — so the
-    gate confirms exactly what renders (rule #1) and the snapshot is internally coherent (rule
-    #3). Regression: an open tab switched hosted Seedance -> local Wan (uncommitted) would let
-    the gate show Seedance + Seedance's cost while the take enqueued on comfyui with a mixed,
-    self-contradictory snapshot. Here the gate item, the frozen snapshot, and the committed
-    shot must all agree on the NEW (local) model/backend/prompt."""
+    gate confirms exactly what renders (CLAUDE.md Cost gates) and the snapshot is internally
+    coherent (docs/project-model.md "Settings snapshot"). Regression: an open tab switched hosted
+    Seedance -> local Wan (uncommitted) would let the gate show Seedance + Seedance's cost while the
+    take enqueued on comfyui with a mixed, self-contradictory snapshot. Here the gate item, the
+    frozen snapshot, and the committed shot must all agree on the NEW (local)
+    model/backend/prompt."""
     from PySide6.QtWidgets import QApplication
 
     import library
@@ -1995,9 +1996,10 @@ def test_asset_meta() -> None:
     ref_path = reopened.assets_dir / reopened.asset_meta(victim)["transparent_ref"]
     assert ref_path.is_file()
 
-    # rule #20: a mutating op must REFUSE to clobber a present-but-unreadable meta file rather
-    # than read {} and wipe every other asset's entry (M11). Corrupt it, prove set_asset_meta
-    # raises and leaves the bytes untouched, then restore for the remove check below.
+    # docs/project-model.md "App-global stores": a mutating op must REFUSE to clobber a
+    # present-but-unreadable meta file rather than read {} and wipe every other asset's entry (M11).
+    # Corrupt it, prove set_asset_meta raises and leaves the bytes untouched, then restore for the
+    # remove check below.
     meta_file = reopened._assets_meta_path()
     good = meta_file.read_bytes()
     meta_file.write_text("{ not json", encoding="utf-8")

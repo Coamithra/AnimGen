@@ -33,10 +33,18 @@ def _derive_take(source: str) -> str | None:
 def _resolve_frame(root: Path, source: str, fname: str) -> str | None:
     """Resolve a manifest frame's `src`. Normally it sits under the move's take dir
     (<FIGHTER_ROOT>/<source>/<fname>); a few (e.g. a canonical FLF keypose) are given
-    relative to the project root instead (<FIGHTER_ROOT>/<fname>)."""
+    relative to the project root instead (<FIGHTER_ROOT>/<fname>). The source project
+    keeps its render output per character (out/<character>/<dir>) while the manifest
+    still names out/<dir>, so an out/ source also matches the one character folder that
+    holds it; two matches is ambiguous and resolves to nothing."""
     for p in (root / source / fname, root / fname):
         if p.exists():
             return str(p)
+    parts = source.replace("\\", "/").split("/")
+    if parts[0] == "out" and len(parts) >= 2:
+        hits = [p for p in (root / "out").glob(f"*/{'/'.join(parts[1:])}/{fname}") if p.exists()]
+        if len(hits) == 1:
+            return str(hits[0])
     return None
 
 

@@ -5,7 +5,7 @@ the nearest supported chroma; editable, includes an AUTO corner-threshold fallba
 separate TARGET fill colour to composite onto (default magenta, the generation contract).
 Thin Qt over pipeline.bg_replace: it only gathers the two choices — the keying/compositing
 and persistence live in AssetsView. Built without .exec() in the constructor so it's
-headless-constructable (rule #4); the caller execs it.
+headless-constructable (docs/testing.md "Smoke-test rules"); the caller execs it.
 """
 from __future__ import annotations
 

@@ -1,10 +1,10 @@
 """Restart cancelled takes - pure planning helper (no Qt).
 
-A cancelled take keeps its immutable settings_snapshot (rule #3), which - for takes made
-on/after 2026-06-17 - carries the framing (canvas [w,h] + crop) alongside model/frames/
-prompt/settings/seed. That's everything needed to re-fire the exact same render, so a
-restart rebuilds the runner straight from the snapshot (same seed, same framing) and
-re-runs the take IN PLACE.
+A cancelled take keeps its immutable settings_snapshot (docs/project-model.md "Settings snapshot"),
+which - for takes made on/after 2026-06-17 - carries the framing (canvas [w,h] + crop) alongside
+model/frames/prompt/settings/seed. That's everything needed to re-fire the exact same render, so a
+restart rebuilds the runner straight from the snapshot (same seed, same framing) and re-runs the
+take IN PLACE.
 
 A take that CAN'T be replayed exactly - its snapshot predates the framing-in-snapshot
 change, its model has left the roster, or its start keyframe is gone - is reported here
