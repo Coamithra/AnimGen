@@ -1,10 +1,10 @@
 """Phase 8 smoke test - OPT-IN offline integration (no spend, no GPU, NO real ComfyUI).
 
 This phase is deliberately NOT part of the always-run gate (`for n in 1 2 3 4 5 6 7`):
-unlike the pure-function phases (rule #4), it spins up a real socket server + a real
-`JobManager`/`QThreadPool` + the best-effort progress WebSocket and drives a take through
-them, so it's heavier and timing-sensitive. Run it explicitly when touching the local
-queue / comfy backend / mock_comfy:
+unlike the pure-function phases (docs/testing.md "Smoke-test rules"), it spins up a real socket
+server + a real `JobManager`/`QThreadPool` + the best-effort progress WebSocket and drives a take
+through them, so it's heavier and timing-sensitive. Run it explicitly when touching the local queue,
+the comfy backend or mock_comfy:
 
     QT_QPA_PLATFORM=offscreen PYTHONIOENCODING=utf-8 \
         .venv/Scripts/python.exe scripts/smoke_phase8.py
@@ -14,7 +14,8 @@ in-process, so one real take goes through the full `comfy_client.submit -> /hist
 claim` path against the fake ComfyUI and lands DONE (output file claimed, written through
 to takes.json), and with the mock's failure injection lands FAILED + interrupted=False -
 the server stays UP, so it's a genuine workflow error, not a crash (mirrors the GUI
-`--fail-rate` path; rule #12's "up == not a crash" discrimination at the take-record level).
+`--fail-rate` path; it checks the "up == not a crash" rule of docs/local-backend.md "Crash
+recovery" at the take-record level).
 
 It needs zero production change: the mock's `Handler` runs on an ephemeral port and
 `comfy_client.COMFY_URL` is monkeypatched at it (the same redirect pattern phase 2 uses),

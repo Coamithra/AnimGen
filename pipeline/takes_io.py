@@ -4,7 +4,8 @@ A delete moves the take's own files into the project's <assets>/.bin/<take_id>/ 
 flags the take deleted. CRITICAL: only files the project OWNS (under its assets dir)
 are moved - a take that points at an existing external asset (e.g. a seeded Fighter
 take in ../Fighter/out) is flagged deleted but its external file is left exactly where
-it is. The tool is purely additive and must never relocate external assets (gotcha #2).
+it is. The tool is purely additive and must never relocate external assets (CLAUDE.md Rules,
+"Additive").
 """
 from __future__ import annotations
 

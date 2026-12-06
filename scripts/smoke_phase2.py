@@ -760,7 +760,7 @@ def test_launch_label() -> None:
     from ui.cost_confirm import build_summary, launch_button_label
 
     # All-unknown-cost batch: build_summary -> total=0, has_spend=True. The launch
-    # button must NOT read "free" (rule #1: the gate must not contradict its own
+    # button must NOT read "free" (CLAUDE.md Cost gates: the gate must not contradict its own
     # "MAY spend money" header).
     unknown_items = [
         {"name": "a", "model_display": "Mystery v1", "est_cost": None, "params": {}},
@@ -1502,7 +1502,8 @@ def test_hosted_orphan_recovery() -> None:
 
 def test_close_warning() -> None:
     """closeEvent in-flight-render decision (L5): pure generating_takes + close_warning_text -
-    the message and the gate logic, tested without a window (no .exec, rule #4)."""
+    the message and the gate logic, tested without a window (no .exec, docs/testing.md "Smoke-test
+    rules")."""
     from ui.main_window import close_warning_text, generating_takes
 
     class _FakeProj:

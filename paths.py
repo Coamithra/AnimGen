@@ -15,7 +15,6 @@ import os
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent          # repo root (the AnimGen folder)
-ANIMGEN_DIR = ROOT                               # backwards-compatible alias
 PROJECTS_ROOT = ROOT.parent                      # e.g. C:/Programming
 
 MODEL_LIBRARY_PATH = ROOT / "model_library.json"

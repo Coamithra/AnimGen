@@ -155,8 +155,8 @@ class _ReplicateReconciler(QObject):
 class _InfoBanner(QFrame):
     """A dismissable, NON-modal inline notice strip (message + one action + a close x),
     docked at the top of the Shots tab. Non-modal on purpose: headless smoke must never
-    block on a .exec() (rule #4). Hidden until show_message() arms it; the close x or the
-    action's own handler hides it again."""
+    block on a .exec() (docs/testing.md "Smoke-test rules"). Hidden until show_message() arms it;
+    the close x or the action's own handler hides it again."""
 
     def __init__(self, action_text: str, on_action, parent=None):
         super().__init__(parent)
@@ -371,7 +371,7 @@ class MainWindow(QMainWindow):
         shots_layout = QVBoxLayout(shots_tab)
         shots_layout.setContentsMargins(0, 0, 0, 0)
         # One-time crash-recovery notice (hidden until orphan recovery / load finds interrupted
-        # takes); its action re-fires the same restart path as the Queue tab's button (rule #1
+        # takes); its action re-fires the same restart path as the Queue tab's button (the
         # cost gate still applies inside restart_cancelled_takes).
         self.recovery_banner = _InfoBanner("Restart interrupted takes",
                                            self._restart_from_banner)
@@ -832,9 +832,10 @@ class MainWindow(QMainWindow):
         # _commit_open_shot_tabs) BEFORE validating, computing the cost estimate, showing the
         # gate, and freezing the snapshot — otherwise an uncommitted open tab would mutate this
         # Shot in place between the gate and _queue_take, so the gate could confirm one
-        # model/cost while the take snapshot records another (rule #1 + rule #3, card H3). Also
-        # handles untitled -> Save As prompt; aborting the save aborts the generation. Every
-        # validation below then reads committed state, so the confirmed content is what renders.
+        # model/cost while the take snapshot records another (cost gate + docs/project-model.md
+        # "Settings snapshot"). Also handles untitled -> Save As prompt; aborting the save aborts
+        # the generation. Every validation below then reads committed state, so the confirmed
+        # content is what renders.
         if not self.save_project():
             self._log("generation cancelled (project not saved)")
             return
@@ -903,9 +904,10 @@ class MainWindow(QMainWindow):
         if settings.get("seed") == library.SEED_RANDOM:
             settings["seed"] = library.resolve_seed(library.SEED_RANDOM)
         # Deep-copy crop/settings so the frozen snapshot is detached from the live shot the
-        # moment it's created (rule #3): an in-place mutation of shot.crop (or a nested
-        # settings dict) can't reach back and corrupt the take's immutable record. Mirrors the
-        # render-side detach in _shot_from_snapshot (card #53); small dicts, cheap.
+        # moment it's created (docs/project-model.md "Settings snapshot"): an in-place mutation of
+        # shot.crop (or a nested settings dict) can't reach back and corrupt the take's immutable
+        # record. Mirrors the render-side detach in _shot_from_snapshot (card #53); small dicts,
+        # cheap.
         snapshot = {
             "model_id": shot.model_id, "backend": model["backend"],
             "replicate_model_id": model.get("replicate_model_id"),
@@ -921,7 +923,8 @@ class MainWindow(QMainWindow):
         # Render from the take's frozen snapshot, not the live Shot. The serialized local
         # worker (or a later batch round) can dequeue long after the shot was edited+saved;
         # feeding _make_runner a snapshot-derived synth Shot keeps the render matching the
-        # take's immutable settings_snapshot (rule #3). Same helper the restart path uses.
+        # take's immutable settings_snapshot (docs/project-model.md "Settings snapshot"). Same
+        # helper the restart path uses.
         synth = self._shot_from_snapshot(shot.id, snapshot)
         self.jobs.enqueue(take.id, model["backend"],
                           self._make_runner(model, synth, settings, take.id))
@@ -950,8 +953,9 @@ class MainWindow(QMainWindow):
         # Persist the project (flushing every open shot-tab editor via _commit_open_shot_tabs)
         # BEFORE planning, showing the gate, and freezing snapshots — otherwise an uncommitted
         # open tab would mutate a Shot in place between the gate and _queue_take, so the gate
-        # could confirm one plan/cost while the take snapshots record another (rule #1 + rule
-        # #3, card H3). Also handles untitled -> Save As; aborting the save aborts the batch.
+        # could confirm one plan/cost while the take snapshots record another (cost gate +
+        # docs/project-model.md "Settings snapshot"). Also handles untitled -> Save As; aborting the
+        # save aborts the batch.
         if not self.save_project():
             self._log("batch cancelled (project not saved)")
             return
@@ -1237,7 +1241,8 @@ class MainWindow(QMainWindow):
         framing.render_keyposes so the take reproduces exactly (not the shot's
         possibly-since-edited state). Only the fields those readers touch are populated.
         crop/settings are deep-copied so a synth-Shot reader can never mutate the take's
-        immutable settings_snapshot through the shared dict (rule #3)."""
+        immutable settings_snapshot through the shared dict (docs/project-model.md "Settings
+        snapshot")."""
         canvas = snap.get("canvas") or [None, None]   # always [w, h] when present (_queue_take)
         existing = self.project.get_shot(shot_id)
         return Shot(
@@ -1324,9 +1329,11 @@ class MainWindow(QMainWindow):
     def _pause_local_on_stop_intent(self) -> None:
         """A deliberate ComfyUI stop (Stop working / Shut down) was requested from the ComfyUI
         Status tab. Pause the local queue so the resulting render failure is treated as the
-        intended stop, not a crash to auto-restart (rule #12 should_abort -> is_local_paused).
+        intended stop, not a crash to auto-restart (should_abort -> is_local_paused,
+        docs/local-backend.md "Crash recovery").
 
-        Batch case (rule #16): pause it, holding the queued local takes PENDING for Resume batch.
+        Batch case (docs/queue-and-recovery.md "Pause and resume"): pause it, holding the queued
+        local takes PENDING for Resume batch.
 
         Non-batch case (card #42): there's no Resume affordance, so cancel the queued local
         takes and mark a transient pause that _on_status_changed auto-clears once the in-flight
@@ -1615,7 +1622,8 @@ class MainWindow(QMainWindow):
                     continue
             elif p.action == recovery.FAIL:
                 # interrupted is set explicitly by the planner: False = genuine render failure,
-                # True = crash/lost/unverifiable (restartable via rule #17).
+                # True = crash/lost/unverifiable (restartable: docs/queue-and-recovery.md
+                # "Restarting cancelled and interrupted takes").
                 self.project.update_take(p.take_id, status=STATUS_FAILED, error=p.reason,
                                          interrupted=bool(p.interrupted))
             elif p.action == recovery.CANCEL:

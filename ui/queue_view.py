@@ -9,15 +9,16 @@ first), each showing its shot, model, backend, status and progress. The header c
 counter summary (running/queued, plus done/failed when nonzero) and a 'Last finished' strip
 naming the most-recent result, so a completion is visible without scrolling past a deep queue.
 
-**No per-row widgets (rule #18).** This is a `QTableView` over a `QAbstractTableModel`; the
-Progress column is **delegate-painted** (`QStyle.CE_ProgressBar`) - a determinate bar is
-drawn only on a still-rendering local (ComfyUI) take, everything else is plain text. The old
-implementation was a `QTableWidget` that rebuilt every row's cells *and* put a live
-`QProgressBar` + `QPushButton('Cancel')` on every pending/generating row on every signal; a
-mass-cancel (`cancel_pending`/`abandon_local` emit `status_changed` per take) then constructed
-tens of thousands of `QProgressBar`s in one event-loop turn, the overlapping-children pileup
-that overflowed `QWidgetPrivate::paintSiblingsRecursive` (the rule #18 native crash). With zero
-per-row widgets the child count is bounded regardless of queue depth, so that path is gone.
+**No per-row widgets (docs/crash-forensics.md "Native stack overflow").** This is a `QTableView`
+over a `QAbstractTableModel`; the Progress column is **delegate-painted** (`QStyle.CE_ProgressBar`):
+a determinate bar is drawn only on a still-rendering local (ComfyUI) take, everything else is
+plain text. The old implementation was a `QTableWidget` that rebuilt every row's cells *and* put a
+live `QProgressBar` + `QPushButton('Cancel')` on every pending/generating row on every signal; a
+mass-cancel (`cancel_pending`/`abandon_local` emit `status_changed` per take) then constructed tens
+of thousands of `QProgressBar`s in one event-loop turn, the overlapping-children pileup that
+overflowed `QWidgetPrivate::paintSiblingsRecursive` (the native crash in docs/crash-forensics.md
+"Native stack overflow"). With zero per-row widgets the child count is bounded regardless of queue
+depth, so that path is gone.
 
 Two more anti-stutter measures: the three structural signals (status_changed / finished /
 failed) are **coalesced** through a 0-delay timer into a single rebuild per event-loop turn
@@ -115,11 +116,11 @@ def select_rows(takes, dismissed: "frozenset[str] | set[str]" = frozenset()) -> 
     fully determined by the takes themselves and never silently falls back to input order —
     which is the list/creation order this fix exists to stop depending on.
 
-    There is no cap. The view is a virtualized QTableView with zero per-row widgets (rule
-    #18), so an unbounded finished list costs the same as a short one; the Clear button is
-    how the user prunes. Finished takes whose id is in `dismissed` are filtered out — that's
-    what Clear does. Active takes are never dismissable, so a still-queued or in-flight take
-    always shows even if its id somehow lands in `dismissed`."""
+    There is no cap. The view is a virtualized QTableView with zero per-row widgets
+    (docs/crash-forensics.md "Native stack overflow"), so an unbounded finished list costs the same
+    as a short one; the Clear button is how the user prunes. Finished takes whose id is in
+    `dismissed` are filtered out — that's what Clear does. Active takes are never dismissable, so a
+    still-queued or in-flight take always shows even if its id somehow lands in `dismissed`."""
     active = [t for t in takes if t.status == STATUS_GENERATING]
     active += [t for t in takes if t.status == STATUS_PENDING]
     finished = sorted(
@@ -289,9 +290,9 @@ class QueueModel(QAbstractTableModel):
         unchanged (a refresh() that didn't actually change the queue — e.g. switching to the
         tab) emit a granular dataChanged so scroll/selection survive; any add/remove/reorder
         (most status transitions reshuffle active-vs-finished) takes a full reset. Either way
-        ZERO per-row widgets are created — that's the rule #18 fix. Returns the new row list.
-        (Progress/% ticks don't come through here; they're single-cell updates, see
-        update_line/update_pct.)"""
+        ZERO per-row widgets are created — that's the fix for docs/crash-forensics.md "Native stack
+        overflow". Returns the new row list. (Progress/% ticks don't come through here; they're
+        single-cell updates, see update_line/update_pct.)"""
         takes = self.project.list_takes()
         finished_ids = {t.id for t in takes if t.status in _FINISHED}
         self._dismissed &= finished_ids                # drop ids of takes no longer present
@@ -335,7 +336,8 @@ class _ProgressDelegate(QStyledItemDelegate):
     """Paints the Progress column. A determinate bar (QStyle CE_ProgressBar) is drawn when
     the model hands back a `_BAR_ROLE` percentage (a still-rendering local take); otherwise
     the cell falls back to the default text paint. No `QProgressBar` widget is created - this
-    is the whole reason the Queue no longer accumulates widgets (rule #18)."""
+    is the whole reason the Queue no longer accumulates widgets (docs/crash-forensics.md "Native
+    stack overflow")."""
 
     def paint(self, painter, option, index):  # noqa: N802 - Qt override
         pct = index.data(_BAR_ROLE)

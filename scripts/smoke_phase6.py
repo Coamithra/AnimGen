@@ -70,6 +70,22 @@ def test_seed() -> None:
           f"{with_video} with video, {with_thumb} with preview thumb; idempotent + round-trip")
 
 
+def test_resolve_frame_character_dir() -> None:
+    """A manifest out/<dir> source resolves into the one out/<character>/<dir> that holds it."""
+    from scripts.seed_configs import _resolve_frame
+
+    root = Path(tempfile.mkdtemp())
+    for rel in ("out/hero/walk/a.png", "out/hero/shared/b.png", "out/rival/shared/b.png",
+                "frames/take1/c.png"):
+        (root / rel).parent.mkdir(parents=True, exist_ok=True)
+        (root / rel).write_bytes(b"png")
+    assert _resolve_frame(root, "frames/take1", "c.png") == str(root / "frames/take1/c.png")
+    assert _resolve_frame(root, "out/walk", "a.png") == str(root / "out/hero/walk/a.png")
+    assert _resolve_frame(root, "out/shared", "b.png") is None, "two characters: ambiguous"
+    assert _resolve_frame(root, "out/walk", "missing.png") is None
+    print("resolve_frame OK: out/<dir> falls back to the single out/<character>/<dir>")
+
+
 def test_schema_cache() -> None:
     """Round-trip the live-schema cache the Model Library populates / the shot editor reads."""
     from store import schema_cache
@@ -144,6 +160,7 @@ def test_library_window() -> None:
 
 
 if __name__ == "__main__":
+    test_resolve_frame_character_dir()
     test_seed()
     test_schema_cache()
     test_prompt_library()

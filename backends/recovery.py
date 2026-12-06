@@ -21,10 +21,10 @@ the seed uniquely identifies a take: a fixed-seed shot (an authored, non-random 
 gives all N takes the SAME seed, so a bare seed match would let a never-submitted PENDING
 orphan misclaim a SIBLING's finished render (M5). `ambiguous_seeds()` finds those shared
 `(shot_id, seed)` keys and the matchers refuse seed matching for them, leaving the take
-FAIL/CANCEL (interrupted, restartable via rule #17) rather than reclaiming the wrong
-video. `plan_comfy_recovery` is pure (it takes already-fetched, normalized history/queue
-plus the ambiguity set) so it can be unit-tested headless; the UI layer fetches off-thread
-and executes the returned plans.
+FAIL/CANCEL (interrupted, restartable: docs/queue-and-recovery.md "Restarting cancelled and
+interrupted takes") rather than reclaiming the wrong video. `plan_comfy_recovery` is pure (it takes
+already-fetched, normalized history/queue plus the ambiguity set) so it can be unit-tested headless;
+the UI layer fetches off-thread and executes the returned plans.
 
 A hosted (Replicate) take orphans differently: the prediction keeps running (and billing) on
 Replicate's servers, so `replicate_orphans` + `plan_replicate_recovery` reconcile each stuck
@@ -158,8 +158,9 @@ def plan_comfy_recovery(orphans: list, history: list[dict], queue: list[dict],
     `ambiguous` - `(shot_id, seed)` keys shared by >=2 takes (from `ambiguous_seeds()`).
                   Seed-only matching is refused for these fixed-seed shots so an orphan
                   never misclaims a sibling's render (M5); the take is left FAIL/CANCEL
-                  (interrupted, restartable via rule #17) instead. `None` -> no shot has
-                  a shared seed, so seed matching is safe for every orphan.
+                  (interrupted, restartable: docs/queue-and-recovery.md "Restarting cancelled and
+                  interrupted takes") instead. `None` -> no shot has a shared seed, so seed matching
+                  is safe for every orphan.
     """
     ambiguous = ambiguous or set()
     plans: list[RecoveryPlan] = []
@@ -246,8 +247,9 @@ def plan_replicate_recovery(orphans: list, statuses: dict) -> list[RecoveryPlan]
                                 so we clear the frozen row rather than leave it "running" forever.
 
     Each plan carries an explicit `interrupted` flag (True = crash/lost/unverifiable, restartable
-    via rule #17; False = genuine render failure) so the executor never has to re-derive intent -
-    the bulk "Restart interrupted takes" picks up exactly the interrupted ones, like the comfy side."""
+    per docs/queue-and-recovery.md "Restarting cancelled and interrupted takes"; False = genuine
+    render failure) so the executor never has to re-derive intent - the bulk "Restart interrupted
+    takes" picks up exactly the interrupted ones, like the comfy side."""
     plans: list[RecoveryPlan] = []
     for o in orphans:
         pred = statuses.get(o.id)

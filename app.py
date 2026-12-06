@@ -83,7 +83,8 @@ def _resolve_project() -> Project:
 def main() -> int:
     paths.ensure_dirs()
     log = applog.setup()
-    _force_software_rendering()       # before QApplication: survive a GPU TDR (see rule #15)
+    # before QApplication: survive a GPU TDR (docs/local-backend.md "Surviving a GPU TDR")
+    _force_software_rendering()
     _set_windows_app_id()
     app = QApplication(sys.argv)
     app.setApplicationName("AnimGen")

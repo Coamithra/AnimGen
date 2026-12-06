@@ -506,8 +506,9 @@ def test_take_progress_label() -> None:
     assert "50%" in tv._items[g.id].text()
     assert "generating" not in tv._items[g.id].text()
 
-    # The documented progress_state tail keeps arriving ~20-30s after completion (rule #11):
-    # once the take is done it must not be relabelled back to a percentage.
+    # The documented progress_state tail keeps arriving ~20-30s after completion
+    # (docs/local-backend.md "Progress over WebSocket"): once the take is done it must not be
+    # relabelled back to a percentage.
     project.update_take(g.id, status=STATUS_DONE)
     tv.load()
     done_text = tv._items[g.id].text()
@@ -569,8 +570,9 @@ def test_take_tile_tooltip() -> None:
     assert "(no error detail was recorded)" in take_tile_tooltip(
         Take(id="f2", shot_id="s", status=STATUS_FAILED))
 
-    # A crash-interrupted FAILED take is restartable (rule #17) - the error label says so, so a
-    # hover distinguishes a crash victim from a genuine workflow failure.
+    # A crash-interrupted FAILED take is restartable (docs/queue-and-recovery.md "Restarting
+    # cancelled and interrupted takes") - the error label says so, so a hover distinguishes a crash
+    # victim from a genuine workflow failure.
     itip = take_tile_tooltip(
         Take(id="f3", shot_id="s", status=STATUS_FAILED, interrupted=True, error="lost render"))
     assert "restartable" in itip and "lost render" in itip
@@ -815,7 +817,8 @@ def test_cancel_remote_spend_on_terminal_failure() -> None:
 def test_runner_uses_snapshot_not_live_shot() -> None:
     """A queued take renders its frozen settings_snapshot, not the live Shot. Editing the
     source shot's prompt/negative/canvas/crop after queueing (before the serialized worker
-    dequeues) must not change what the take renders. Regression for card #53 (rule #3)."""
+    dequeues) must not change what the take renders. Regression for the snapshot rule,
+    docs/project-model.md "Settings snapshot"."""
     from PySide6.QtWidgets import QApplication
 
     import library
@@ -899,7 +902,7 @@ def test_snapshot_detached_from_live_shot_at_creation() -> None:
     """_queue_take freezes the take's settings_snapshot DETACHED from the live shot: an
     in-place mutation of shot.crop (or a nested settings dict the caller still holds) after
     queueing must NOT reach the immutable snapshot. Creation-side mirror of card #53 / the
-    render-side detach in _shot_from_snapshot (rule #3)."""
+    render-side detach in _shot_from_snapshot (docs/project-model.md "Settings snapshot")."""
     from PySide6.QtWidgets import QApplication
 
     import library
@@ -1188,11 +1191,11 @@ def test_takes_view_keyboard() -> None:
 
 
 def test_queue_view() -> None:
-    """The Queue tab is a model + delegate with ZERO per-row widgets (rule #18 root cause):
-    the child-widget count stays bounded no matter how deep the pending queue is, a progress
-    tick repaints just one row's Progress cell, and a burst of status signals (the mass-cancel
-    storm that overflowed paintSiblingsRecursive) coalesces to a single rebuild - not one per
-    signal."""
+    """The Queue tab is a model + delegate with ZERO per-row widgets (the root cause in
+    docs/crash-forensics.md "Native stack overflow"): the child-widget count stays bounded no matter
+    how deep the pending queue is, a progress tick repaints just one row's Progress cell, and a
+    burst of status signals (the mass-cancel storm that overflowed paintSiblingsRecursive) coalesces
+    to a single rebuild - not one per signal."""
     from PySide6.QtCore import Qt
     from PySide6.QtWidgets import QApplication, QProgressBar, QPushButton, QWidget
 

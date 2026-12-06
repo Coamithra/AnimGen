@@ -36,3 +36,10 @@ The native stack-overflow crash, its fix, and how to classify an "AnimGen died" 
 3. **Auditing only catches kills that SPAWN a process** - `taskkill.exe`, `wmic process delete` - which does cover the #1 suspect (an agent's Bash `taskkill /F /IM python.exe`). An **API-based** kill (PowerShell `Stop-Process`, Task Manager *End task*, a python `os.kill`) spawns nothing and leaves **no 4688** - so a textbook Mode-C death with *no* matching 4688 is itself the clue: it points to an in-process/API kill (Task Manager / `Stop-Process`), not a spawned `taskkill`.
 
 Post-death query (elevated): `Get-WinEvent -FilterHashtable @{LogName='Security';Id=4688;StartTime=(Get-Date).AddHours(-1)} | ? { $_.Message -match 'taskkill|wmic|Stop-Process' } | fl TimeCreated,Message` - the `Creator Process Name` line in the matching event names who did it.
+
+## Liveness log
+
+`applog.py` writes two periodic lines to `data/animgen.log`, and their intervals come from the environment:
+
+- `ANIMGEN_HEARTBEAT_S` (default 10): seconds between GUI heartbeats. Each is logged from the Qt event loop with RSS, threads, `max_widgets` and job counts, so the last one bounds the time of death.
+- `ANIMGEN_WATCHDOG_S` (default 20): seconds between watchdog lines, logged from a daemon thread that never touches Qt, with `gui_beat_age` and `max_pydepth`. When the GUI heartbeat is older than three heartbeat intervals the watchdog logs `GUI UNRESPONSIVE` and dumps every thread's stack to `data/animgen_faults.log` once per hang. Raising `ANIMGEN_HEARTBEAT_S` raises that hang threshold with it.

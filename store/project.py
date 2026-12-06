@@ -24,8 +24,8 @@ Persistence is HYBRID (per the project design):
 Managed media (under assets_dir) serialize as paths RELATIVE to assets_dir so the
 project is portable as a (file + .assets) pair; external references (e.g. a seeded
 Fighter take in ../Fighter/out, or a browsed source keypose) stay ABSOLUTE and are
-never copied - the tool is purely additive (gotcha #2). An untitled project keeps its
-assets in a scratch dir until the first Save As, which relocates them.
+never copied - the tool is purely additive (CLAUDE.md Rules, "Additive"). An untitled project keeps
+its assets in a scratch dir until the first Save As, which relocates them.
 
 Thread-safe like the old Store: one RLock guards mutation + persistence, so JobManager
 worker threads can update takes off the GUI thread.
@@ -296,8 +296,8 @@ class Project:
     def _load_assets_meta(self, strict: bool = False) -> dict:
         """Read the {filename: entry} map. `strict=True` (mutating callers) RAISES on a
         present-but-unreadable file so a read-modify-write can't clobber every other asset's
-        entry on a transient Windows AV/indexer lock (rule #20); `strict=False` (read-only
-        accessors) tolerates it and falls back to empty."""
+        entry on a transient Windows AV/indexer lock (docs/project-model.md "App-global stores");
+        `strict=False` (read-only accessors) tolerates it and falls back to empty."""
         try:
             doc = json.loads(self._assets_meta_path().read_text(encoding="utf-8"))
         except FileNotFoundError:
@@ -812,8 +812,9 @@ class Project:
         """Permanently remove takes - drop them from takes.json entirely (no bin, no restore).
         Best-effort deletes each take's MANAGED media (files under the assets dir); an external
         ref (e.g. a seeded ../Fighter/out take) is left exactly where it is - this stays purely
-        additive toward anything the project doesn't own (gotcha #2). Returns the count removed.
-        Unlike soft_delete_take this is irreversible. One takes.json write for the whole batch."""
+        additive toward anything the project doesn't own (CLAUDE.md Rules, "Additive"). Returns the
+        count removed. Unlike soft_delete_take this is irreversible. One takes.json write for the
+        whole batch."""
         removed = 0
         with self._lock:
             for tid in list(take_ids):

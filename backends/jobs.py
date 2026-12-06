@@ -195,7 +195,8 @@ class GenerationJob(QRunnable):
                 # original render error (verbatim) after a successful final restart - the GPU
                 # recovered yet this take's in-flight render was lost. It stamps the exception so
                 # this take is flagged interrupted, letting the bulk "Restart interrupted takes"
-                # action pick it up like its abandon_local'd siblings (rule #17, card #68).
+                # action pick it up like its abandon_local'd siblings (docs/queue-and-recovery.md
+                # "Restarting cancelled and interrupted takes").
                 interrupted = bool(getattr(e, CRASH_INTERRUPTED_ATTR, False))
                 self.project.update_take(tid, status=STATUS_FAILED, error=err, interrupted=interrupted)
                 # Mutate log_lines (not a `log_lines + [err]` copy): _cancel_remote_spend's
@@ -287,10 +288,10 @@ class JobManager(QObject):
 
         Called on `_switch_project` while `self.project` still points at the OUTGOING project.
         Drops the not-yet-started runnables from both pools and marks every still-PENDING take
-        CANCELLED (interrupted=True: an app-driven switch cut it short, so it's restartable via
-        rule #17, not a deliberate user cancel), then prunes the stale queued-take id sets so
-        they can't accumulate across switches. Pruning is an INTERSECTION, not a wholesale
-        clear:
+        CANCELLED (interrupted=True: an app-driven switch cut it short, so it's restartable per
+        docs/queue-and-recovery.md "Restarting cancelled and interrupted takes", not a deliberate
+        user cancel), then prunes the stale queued-take id sets so they can't accumulate across
+        switches. Pruning is an INTERSECTION, not a wholesale clear:
         - each just-cancelled id is ADDED to `_cancelled` first (the same dequeue race as
           cancel_pending: a runnable the pool handed to a worker between our scan and clear()
           must still bail at its `tid in cancelled` check rather than fire the backend);
