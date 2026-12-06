@@ -38,7 +38,7 @@ Run (keep the REAL ComfyUI shut down so port 8188 is free for the mock):
 
 Then launch the app normally and fire a big "Generate batch...". This is AnimGen's supported
 offline GPU-free test/repro harness -- see "Offline GPU-free harness (mock ComfyUI)" in
-CLAUDE.md.
+docs/testing.md.
 """
 from __future__ import annotations
 
